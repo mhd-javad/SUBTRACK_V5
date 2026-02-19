@@ -16,7 +16,7 @@ How to Run This Project
 -Windows:
    .venv\Scripts\activate
 -Mac/Linux:
-   source venv/bin/activate
+   source .venv/bin/activate
 
 4)Install requirements
 -pip install -r requirements.txt   
