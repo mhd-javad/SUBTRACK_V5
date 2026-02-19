@@ -14,7 +14,7 @@ How to Run This Project
 
 3)Activate virtual environment
 -Windows:
-   venv\Scripts\activate
+   .venv\Scripts\activate
 -Mac/Linux:
    source venv/bin/activate
 
