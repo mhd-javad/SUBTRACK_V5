@@ -5,5 +5,4 @@ venv/
 .env
 *.sqlite3
 token_*.json
-credentials.json
 *.log

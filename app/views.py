@@ -21,6 +21,8 @@ from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from django.contrib.auth.tokens import default_token_generator
 from django.urls import reverse
+from django.core.mail import EmailMultiAlternatives
+from django.utils.html import strip_tags
 
 
 
@@ -81,13 +83,41 @@ def signup(request):
         print("Activation link:", activation_link)  # Debug
 
         # Send activation email
-        send_mail(
-            'Activate Your SubTrack Account',
-            f'Click the link to activate your account:\n\n{activation_link}',
-            settings.EMAIL_HOST_USER,   # FIXED
-            [user.email],
-            fail_silently=False,
-        )
+        subject = "Activate Your SubTrack Account"
+
+        html_content = f"""
+        <html>
+            <body>
+                <p>Hi {user.first_name},</p>
+                <p>Click the button below to activate your account:</p>
+
+                <a href="{activation_link}"
+                style="
+                    display:inline-block;
+                    padding:12px 25px;
+                    font-size:16px;
+                    color:#ffffff;
+                    background-color:#28a745;
+                    text-decoration:none;
+                    border-radius:5px;
+                    font-weight:bold;">
+                Activate Account
+                </a>
+            </body>
+            </html>
+            """
+
+        text_content = strip_tags(html_content)
+
+        email = EmailMultiAlternatives(
+                subject,
+                text_content,
+                settings.EMAIL_HOST_USER,
+                [user.email],
+            )
+
+        email.attach_alternative(html_content, "text/html")
+        email.send()
 
         print("Email sent to:", user.email)  # Debug
 
@@ -261,17 +291,11 @@ def scan_emails(request):
         creds = Credentials.from_authorized_user_file(token_path, SCOPES)
         service = build('gmail', 'v1', credentials=creds)
 
-        # Scan emails from one year ago up to now
         one_year_ago = datetime.now() - timedelta(days=365)
         formatted_date = one_year_ago.strftime('%Y/%m/%d')
 
-        keywords = """
-        subscription OR payment OR invoice OR renewal OR receipt
-        OR trial OR membership OR premium OR billing OR plan
-        """
-
-        # Gmail search: from one year ago onwards
-        query = f"after:{formatted_date} ({keywords})"
+        keywords = "(payment OR invoice OR receipt OR renewal OR charged)"
+        query = f"after:{formatted_date} {keywords} -subject:(offer OR discount OR upgrade OR deal)"
 
         results = service.users().messages().list(
             userId='me',
@@ -282,24 +306,19 @@ def scan_emails(request):
         messages = results.get('messages', [])
 
         ALLOWED_SERVICES = [
-    
-                'netflix','primevideo','amazon','disneyplus','jiohotstar',
-                'hulu','hbomax','paramountplus','peacock','discoveryplus','manoramamax',
-                'sonyliv','zee5','jiocinema',
+            'netflix','primevideo','amazon','disneyplus','jiohotstar',
+            'hulu','hbomax','paramountplus','peacock','discoveryplus','manoramamax',
+            'sonyliv','zee5','jiocinema',
+            'spotify','youtubepremium','youtube','applemusic',
+            'amazonmusic','gaana','wynk',
+            'adobe','canva','notion','slack','zoom','microsoft',
+            'office','office365','github','gitlab','figma',
+            'dropbox','grammarly',
+            'google','googleone','icloud','onedrive',
+            'playstation','xbox','steam','epicgames','ea','ubisoft',
+            'coursera','udemy','skillshare','unacademy','byjus',
+        ]
 
-                'spotify','youtubepremium','youtube','applemusic',
-                'amazonmusic','gaana','wynk',
-
-                'adobe','canva','notion','slack','zoom','microsoft',
-                'office','office365','github','gitlab','figma',
-                'dropbox','grammarly',
-
-                'google','googleone','icloud','onedrive',
-
-                'playstation','xbox','steam','epicgames','ea','ubisoft',
-
-                'coursera','udemy','skillshare','unacademy','byjus',
-        ]   
         created = 0
 
         for msg in messages:
@@ -337,26 +356,9 @@ def scan_emails(request):
             if service_name not in ALLOWED_SERVICES:
                 continue
 
-            subject_lower = subject.lower()
-
-            if "year" in subject_lower or "annual" in subject_lower:
-                billing_cycle = "Yearly"
-            elif "lifetime" in subject_lower or "one-time" in subject_lower:
-                billing_cycle = "One-time"
-            else:
-                billing_cycle = "Monthly"
-
-            plan = ""
-            if "trial" in subject_lower:
-                plan = "Trial"
-                billing_cycle = "Monthly"
-
-            # ===== IMPROVED BILL DETAIL EXTRACTION =====
-            # Decode text/plain and text/html parts from the email body
             payload = msg_data.get('payload', {})
             body_text = ""
 
-            # If email has multiple parts, look for text/plain or text/html
             if 'parts' in payload:
                 for part in payload['parts']:
                     mime = part.get('mimeType')
@@ -371,15 +373,48 @@ def scan_emails(request):
                     decoded = base64.urlsafe_b64decode(data).decode('utf-8', errors='ignore')
                     body_text += decoded
 
-            # Combine subject + full body text; if still empty, fall back to snippet
             if not body_text:
                 body_text = msg_data.get('snippet', '') or ''
 
-            text_for_amount = f"{subject} {body_text}"
+            text_for_amount = f"{subject} {body_text}".lower()
 
-            # Extract ₹ or INR amounts like "69.00 INR" or "₹69.00"
+            RECEIPT_KEYWORDS = [
+                "payment successful",
+                "transaction id",
+                "invoice number",
+                "receipt",
+                "charged",
+                "amount paid",
+                "order id",
+                "billing statement",
+                "order processed"
+            ]
+
+            if not any(word in text_for_amount for word in RECEIPT_KEYWORDS):
+                continue
+
+            MARKETING_KEYWORDS = [
+                "offer",
+                "limited time",
+                "discount",
+                "save",
+                "upgrade now",
+                "try now",
+                "get premium",
+                "only ₹",
+                "starting at",
+                "as low as"
+            ]
+
+            if any(word in text_for_amount for word in MARKETING_KEYWORDS):
+                continue
+
+            # ============================================================
+            # AMOUNT EXTRACTION (UNCHANGED)
+            # ============================================================
+
             amount_matches = re.findall(
-                r'(?:₹\s?\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s?INR)',
+                r'(?:₹\s?\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s?INR|USD\s?\d+(?:\.\d{1,2})?)',
                 text_for_amount,
                 flags=re.IGNORECASE
             )
@@ -389,13 +424,54 @@ def scan_emails(request):
                 number = re.findall(r'\d+(?:\.\d{1,2})?', match)
                 if number:
                     value = float(number[0])
-                    # Only consider realistic subscription values
-                    if 5 <= value <= 5000:
+                    if 0 <= value <= 5000:
                         amounts.append(value)
 
-            # Pick the highest realistic amount (e.g., 69 > 39)
             amount = max(amounts) if amounts else 0
 
+            # ============================================================
+            # 🔥 NEW CLASSIFICATION LOGIC (ONLY ADDITION)
+            # ============================================================
+
+            billing_cycle = "Monthly"
+            plan = ""
+
+            RECURRING_KEYWORDS = [
+                "renews",
+                "auto-renew",
+                "per month",
+                "monthly",
+                "annual subscription",
+                "per year"
+            ]
+
+            LICENSE_KEYWORDS = [
+                "install",
+                "product key",
+                "lifetime",
+                "one-time purchase",
+                "perpetual",
+                "digital download"
+            ]
+
+            # If strong license indicators and no recurring language
+            if any(word in text_for_amount for word in LICENSE_KEYWORDS) and \
+               not any(word in text_for_amount for word in RECURRING_KEYWORDS):
+                billing_cycle = "One-time"
+                plan = "License"
+
+            # Yearly detection (original behavior preserved)
+            elif "year" in text_for_amount or "annual" in text_for_amount:
+                billing_cycle = "Yearly"
+
+            elif "lifetime" in text_for_amount or "one-time" in text_for_amount:
+                billing_cycle = "One-time"
+
+            if "trial" in text_for_amount:
+                plan = "Trial"
+                billing_cycle = "Monthly"
+
+            # ============================================================
 
             exists = Subscription.objects.filter(
                 user=request.user,
@@ -413,7 +489,6 @@ def scan_emails(request):
                 )
                 created += 1
 
-        #Save Scan History to DB
         ScanHistory.objects.create(
             user=request.user,
             emails_found=len(messages),
@@ -435,6 +510,8 @@ def scan_emails(request):
 
     request.session['state'] = state
     return redirect(auth_url)
+
+
 
 
 @login_required

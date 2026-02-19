@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+
 from pathlib import Path
 import os
 
@@ -128,4 +129,4 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
 EMAIL_HOST_USER = 'subtrack.org@gmail.com'
-EMAIL_HOST_PASSWORD = 'jmlimjohgpisqdbw'
+EMAIL_HOST_PASSWORD = 'PASTE HERE THE APP PASSWORD GENERATED FROM GMAIL ACCOUNT'
