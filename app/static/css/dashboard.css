@@ -307,3 +307,44 @@ body {
   background-color: #00e5ff;
   box-shadow: 0 0 12px rgba(0, 188, 212, 0.5);
 }
+
+/*tablet*/
+@media (max-width: 900px) {
+    .menu {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
+
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 600px) {
+
+    .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .menu {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Make normal buttons flexible */
+    .menu button:not(#acc) {
+        flex: 1;
+        text-align: center;
+    }
+
+    /* Keep profile circle fixed */
+    #acc {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        align-self: flex-end;
+    }
+}

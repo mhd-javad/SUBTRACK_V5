@@ -6,10 +6,10 @@ body {
 }
 
 .container {
-    padding: 20px;
-    margin-top: 60px;
+    width: 100%;
     max-width: 1200px;
-    margin-left: 150px;
+    margin: 60px auto 0;
+    padding: 20px;
 }
 
 h1 {
@@ -280,4 +280,68 @@ h1 {
     background: #00bcd4;
     color: #111;
     font-weight: bold;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+    .subscriptions-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+/* Mobile */
+@media (max-width: 600px) {
+    .subscriptions-grid {
+        grid-template-columns: 1fr;
+    }
+
+    h1 {
+        font-size: 24px;
+        text-align: center;
+    }
+
+    .container {
+        padding: 20px 16px;   /* left-right spacing */
+        margin: 60px auto 0;
+    }
+}
+
+/*tablet*/
+@media (max-width: 900px) {
+    .menu {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
+
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 600px) {
+
+    .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .menu {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Make normal buttons flexible */
+    .menu button:not(#acc) {
+        flex: 1;
+        text-align: center;
+    }
+
+    /* Keep profile circle fixed */
+    #acc {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        align-self: flex-end;
+    }
 }
