@@ -408,10 +408,8 @@ def scan_emails(request):
 
             if any(word in text_for_amount for word in MARKETING_KEYWORDS):
                 continue
-
-            # ============================================================
-            # AMOUNT EXTRACTION (UNCHANGED)
-            # ============================================================
+ 
+            # AMOUNT EXTRACTION (UNCHANGED) 
 
             amount_matches = re.findall(
                 r'(?:₹\s?\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s?INR|USD\s?\d+(?:\.\d{1,2})?)',
@@ -429,9 +427,9 @@ def scan_emails(request):
 
             amount = max(amounts) if amounts else 0
 
-            # ============================================================
-            # 🔥 NEW CLASSIFICATION LOGIC (ONLY ADDITION)
-            # ============================================================
+            
+            # NEW CLASSIFICATION LOGIC (ONLY ADDITION)
+           
 
             billing_cycle = "Monthly"
             plan = ""
@@ -471,7 +469,7 @@ def scan_emails(request):
                 plan = "Trial"
                 billing_cycle = "Monthly"
 
-            # ============================================================
+            
 
             exists = Subscription.objects.filter(
                 user=request.user,

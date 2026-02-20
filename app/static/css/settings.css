@@ -195,7 +195,7 @@ input:checked + .slider::before {
 }
 
 
-/* ================= MOBILE ================= */
+/*MOBILE*/
 
 @media (max-width: 600px) {
 

@@ -136,7 +136,7 @@ body {
   margin-bottom: 10px;
 }
 
-/* ─── MODAL ──────────────────────────────────────────────────── */
+/* MODAL */
 
 /* Overlay: hidden by default, sits over everything */
 .modal-overlay {
@@ -317,7 +317,7 @@ body {
 }
 
 
-/* ================= MOBILE ================= */
+/*MOBILE*/
 
 @media (max-width: 600px) {
 
