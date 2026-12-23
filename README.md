@@ -28,7 +28,7 @@ How to Run This Project
 -python manage.py createsuperuser
 
 7)Open project/settings.py, at the bottom of the file, paste the EMAIL_HOST_PASSWORD
--Password : jmlimjohgpisqdbw
+-Password : password
 
 8)Open credentials.json, replace the below content there
 - Paste : credentials
